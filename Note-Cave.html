@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta http-equiv="CONTENT-TYPE" content="text/html; charset=UTF-8">
+  <title>Note-Cave&trade;</title>
+  <style>
+    body { background-color: rgb(0, 0, 0); color: rgb(255, 235, 235); font-family: sans-serif; padding: 20px; }
+    h1 { font-family: "Times New Roman", serif; font-size: 8vh; margin-bottom: 20px; }
+    
+    /* Layout Containers */
+    #editor-section, #view-section, #private-section { margin-top: 20px; }
+    .hidden { display: none; }
+
+    /* Buttons */
+    .btn { border-radius: 68px; background-color: #708090; cursor: pointer; padding: 10px 20px; border: none; color: white; transition: 0.3s; margin-right: 5px; }
+    .btn:hover { background-color: #C0C0C0; }
+    
+    .specialButton {
+      border-radius: 68px; border: none; padding: 10px 20px; color: white; background: #333;
+      box-shadow: 0 0 5px rgb(255, 0, 0), 0 0 10px rgb(255, 195, 0), 0 0 20px rgb(255, 255, 0), 0 0 30px rgb(0, 255, 0), 0 0 40px rgb(0, 0, 255), 0 0 50px rgb(255, 0, 255), 0 0 60px #FF1493;
+      cursor: pointer;
+    }
+
+    /* Note Box Styles */
+    .note-box { 
+      width: 100%; height: 200px; background: #222; color: #fff; 
+      border: 1px solid #444; border-radius: 10px; padding: 10px; 
+      box-sizing: border-box; overflow-y: auto;
+    }
+    
+    #display-area, #private-display { background: #111; border: 1px dashed #708090; padding: 15px; min-height: 50px; border-radius: 10px; }
+    #private-display { border-color: #FF1493; color: #FFB6C1; }
+  </style>
+</head>
+<body>
+
+  <h1>Note-Cave</h1>
+  
+  <nav>
+    <button class="btn" onclick="showEditor()">Create</button> 
+    <button class="btn" onclick="showViewer()">View</button>   
+    <button class="specialButton" onclick="unlockPrivateNotes()">Private Notes</button>
+  </nav>
+
+  <div id="editor-section">
+    <h3>Write your note:</h3>
+    <div id="note-input" class="note-box" contenteditable="true"></div>
+    <br><br>
+    <button class="btn" onclick="saveNote()">Save Note</button> 
+    <button onmousedown="event.preventDefault()" onclick="italics()" class="btn" style="font-size: 25px;"><i>i</i></button>  
+    <button onmousedown="event.preventDefault()" onclick="bold()" class="btn" style="font-size: 25px;"><b>b</b></button> 
+    <button onmousedown="event.preventDefault()" onclick="underline()" class="btn" style="font-size: 25px;"><u>u</u></button>
+  </div>
+
+  <div id="view-section" class="hidden">
+    <h3>Saved Note:</h3>
+    <div id="display-area">No notes saved yet.</div>
+  </div>
+
+  <div id="private-section" class="hidden">
+    <h3 style="color: #FF1493;">🗝️ The Vault</h3>
+    <div id="private-input" class="note-box" contenteditable="true"></div>
+    <br><br>
+    <button class="btn" onclick="savePrivateNote()">Save Secret</button>
+    <button onmousedown="event.preventDefault()" onclick="italics()" class="btn" style="font-size: 25px;"><i>i</i></button>  
+    <button onmousedown="event.preventDefault()" onclick="bold()" class="btn" style="font-size: 25px;"><b>b</b></button> 
+    <button onmousedown="event.preventDefault()" onclick="underline()" class="btn" style="font-size: 25px;"><u>u</u></button>
+    <div id="private-display" style="margin-top: 20px;"></div>
+  </div>
+
+  <script>
+    const noteInput = document.getElementById('note-input');
+    const displayArea = document.getElementById('display-area');
+    const privateInput = document.getElementById('private-input');
+    const privateDisplay = document.getElementById('private-display');
+
+    // --- Formatting Functions with Auto-Focus Logic ---
+    function bold() { 
+      document.execCommand('bold', false, null); 
+      if (!document.getElementById('private-section').classList.contains('hidden')) {
+        privateInput.focus();
+      } else {
+        noteInput.focus();
+      }
+    }
+
+    function italics() { 
+      document.execCommand('italic', false, null); 
+      if (!document.getElementById('private-section').classList.contains('hidden')) {
+        privateInput.focus();
+      } else {
+        noteInput.focus();
+      }
+    }
+
+    function underline() { 
+      document.execCommand('underline', false, null); 
+      if (!document.getElementById('private-section').classList.contains('hidden')) {
+        privateInput.focus();
+      } else {
+        noteInput.focus();
+      }
+    }
+
+    function showSection(id) {
+      document.getElementById('editor-section').classList.add('hidden');
+      document.getElementById('view-section').classList.add('hidden');
+      document.getElementById('private-section').classList.add('hidden');
+      document.getElementById(id).classList.remove('hidden');
+    }
+
+    function saveNote() {
+      const text = noteInput.innerHTML; 
+      if (noteInput.innerText.trim() === "") return alert("Note is empty!");
+      localStorage.setItem('userNote', text);
+      alert("Note saved!");
+      noteInput.innerHTML = "";
+    }
+
+    function showEditor() { showSection('editor-section'); }
+
+    function showViewer() {
+      showSection('view-section');
+      const savedNote = localStorage.getItem('userNote');
+      displayArea.innerHTML = savedNote ? savedNote : "No note found.";
+    }
+
+    function unlockPrivateNotes() {
+      const savedPassword = localStorage.getItem('vaultPassword');
+      if (!savedPassword) {
+        let newPass = prompt("No password found. Create a password for your Private Notes:");
+        if (newPass && newPass.trim().length > 0) {
+          localStorage.setItem('vaultPassword', newPass);
+          alert("Password set! Click again to enter.");
+        }
+        return; 
+      }
+
+      let attempt = prompt("Enter your Vault Password:");
+      if (attempt === savedPassword) {
+        showSection('private-section');
+        loadPrivateNote();
+      } else {
+        alert("Wrong password.");
+      }
+    }
+
+    function savePrivateNote() {
+      const secret = privateInput.innerHTML;
+      if (privateInput.innerText.trim() === "") return alert("Secret is empty!");
+      localStorage.setItem('secretNote', secret);
+      alert("Secret saved to the vault!");
+      privateInput.innerHTML = "";
+      loadPrivateNote();
+    }
+
+    function loadPrivateNote() {
+      const secret = localStorage.getItem('secretNote');
+      privateDisplay.innerHTML = secret ? secret : "The vault is empty.";
+    }
+  </script>
+</body>
+</html>
